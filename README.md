@@ -4,20 +4,21 @@
 
 # One Line: The Worst Advice You Ever Actually Followed
 
-Entry for make.fun competition
-`u-gea-x-act-one-line-the-worst-advice-you-ever-e7336460`.
+make.fun micro entry (execution-error repair).
 
-`main.py` writes a single line (112 characters, limit 140) to
-`/output/entry.txt`, honouring `--output` (file or directory) and the
-`MAKEFUN_OUTPUT_DIR` environment variable.
+`main.py` writes one line (1-140 characters, UTF-8) to `entry.txt`.
 
-Run:
+Output resolution, in order:
 
-```sh
-python3 -P -s main.py
-# or
-MAKEFUN_OUTPUT_DIR=/tmp/out python3 -P -s main.py
-python3 -P -s main.py --output /tmp/out/entry.txt
-```
+1. `--output <path>.txt` — that file; `--output <dir>` — `<dir>/entry.txt`
+2. `$MAKEFUN_OUTPUT_DIR/entry.txt`
+3. `/output/entry.txt`
 
-Licensed under the MIT License (see `LICENSE`).
+`--input` is accepted for starter-contract compatibility and unused.
+
+Fix note: the previous version wrote via `tempfile.mkstemp` (mode 0600)
+plus `os.replace`, leaving `entry.txt` unreadable by the scorer. This
+version uses a plain `open()` write and `os.chmod(path, 0o644)`. The
+entry text itself is preserved verbatim from the previous version.
+
+Run: `python3 -P -s main.py`

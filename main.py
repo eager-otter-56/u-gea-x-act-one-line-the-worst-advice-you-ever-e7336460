@@ -3,11 +3,14 @@
 
 Writes the single-line entry to /output/entry.txt, honouring
 --output and the MAKEFUN_OUTPUT_DIR environment variable.
+
+Fix: the previous version used tempfile.mkstemp (mode 0600) plus
+os.replace, leaving entry.txt unreadable by the scorer. This version
+uses a plain open() write so the file gets normal readable permissions.
 """
 
 import argparse
 import os
-import tempfile
 
 ENTRY = 'Mention your ex to seem wanted," my friend swore; she didn\'t blink, just swept every garlic knot into her purse.'
 
@@ -41,18 +44,11 @@ def main():
     path = resolve_output_path(args.output)
     parent = os.path.dirname(os.path.abspath(path))
     os.makedirs(parent, exist_ok=True)
-    # Atomic write: temp file in the same directory, then rename.
-    fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".entry-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
-            fh.write(ENTRY)
-        os.replace(tmp_path, path)
-    except BaseException:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
-        raise
+    # Plain write (no mkstemp/os.replace): normal readable permissions.
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(ENTRY)
+    # Belt and braces: guarantee the scorer can read the file.
+    os.chmod(path, 0o644)
 
 
 if __name__ == "__main__":
